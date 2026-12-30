@@ -6,6 +6,7 @@ const outputText = document.getElementById('outputText')
 let encryptedMsg = ''
 let keys = null
 
+// Helper functions
 async function makeKeys()
 {
     keys = await crypto.subtle.generateKey(
@@ -20,12 +21,33 @@ async function makeKeys()
     )
 }
 
+function numbersToText(buffer)
+{
+    const numbers = new Uint8Array(buffer)
+    let result = ''
+
+    for (let i = 0; i < numbers.length; i++)
+    {
+        result += String.fromCharCode(numbers[i])
+    }
+
+    return btoa(result)
+}
+
 async function encrypt(msg, publicKey)
 {
     const encodedMsg = new TextEncoder().encode(msg)  //convert the msg to numbres
     return await crypto.subtle.encrypt({name: 'RSA-OAEP'}, publicKey, encodedMsg)
 }
 
+async function decrypt(msg, privateKey)
+{
+    const decryptedMsg = await crypto.subtle.decrypt({name: 'RSA-OAEP'}, privateKey, msg)
+    return new TextDecoder().decode(decryptedMsg)  
+}
+
+
+// Event Handler for clicking Encrypt btn
 encryptBtn.addEventListener('click', async () => 
 {
     const inputNote = inputText.value   //Read from input textbox
@@ -36,16 +58,11 @@ encryptBtn.addEventListener('click', async () =>
     else 
         {  
             encryptedMsg = await encrypt(inputNote, keys.publicKey)
-            outputText.textContent = encryptedMsg
+            outputText.textContent = numbersToText(encryptedMsg)
         }
 })
 
-async function decrypt(msg, privateKey)
-{
-    const decryptedMsg = await crypto.subtle.decrypt({name: 'RSA-OAEP'}, privateKey, msg)
-    return new TextDecoder().decode(decryptedMsg)  
-}
-
+// Event Handler for clicking Decrypt btn
 decryptBtn.addEventListener('click', async () => 
 {
     if(encryptedMsg === '')
