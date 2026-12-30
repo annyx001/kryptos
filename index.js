@@ -5,7 +5,6 @@ const inputText = document.getElementById('inputText')
 const outputText = document.getElementById('outputText')
 const qrImage = document.getElementById('qrImage')
 
-let encryptedBufferMsg = null 
 let encryptedText = null
 let keys = null
 
@@ -22,6 +21,17 @@ async function makeKeys()
         false,
         ['encrypt', 'decrypt']
     )
+}
+
+async function loadKeys()
+{
+    keys = await idbKeyval.get('keys')
+
+    if(keys === undefined)
+    {
+        await makeKeys()  // make a new key
+        await idbKeyval.set('keys', keys)  // set new key value
+    }
 }
 
 function bufferToBase64(buffer)
@@ -71,7 +81,7 @@ encryptBtn.addEventListener('click', async () =>
         }
     else 
         {  
-            encryptedBufferMsg = await encrypt(inputNote, keys.publicKey)
+            const encryptedBufferMsg = await encrypt(inputNote, keys.publicKey)
             encryptedText = bufferToBase64(encryptedBufferMsg)
             outputText.textContent = encryptedText
             qrImage.src = showQRcode(encryptedText)
@@ -92,4 +102,4 @@ decryptBtn.addEventListener('click', async () =>
     }
 })
 
-makeKeys()
+loadKeys()
