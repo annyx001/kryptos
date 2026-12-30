@@ -35,18 +35,21 @@ function numbersToText(buffer)
     return btoa(result)
 }
 
+// ENCRYPT msg w/ publicKey
 async function encrypt(msg, publicKey)
 {
-    const encodedMsg = new TextEncoder().encode(msg)  //convert the msg to numbres
+    const encodedMsg = new TextEncoder().encode(msg)  //convert the msg to numbers
     return await crypto.subtle.encrypt({name: 'RSA-OAEP'}, publicKey, encodedMsg)
 }
 
+// DECRYPT msg w/ privateKey
 async function decrypt(msg, privateKey)
 {
     const decryptedMsg = await crypto.subtle.decrypt({name: 'RSA-OAEP'}, privateKey, msg)
     return new TextDecoder().decode(decryptedMsg)  
 }
 
+// DISPLAY QR code 
 function showQRcode(encryptedTxt)
 {
     const qr = qrcode(0, 'L')
