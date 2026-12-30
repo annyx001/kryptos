@@ -1,4 +1,4 @@
-'use-strict'
+'use strict'
 const encryptBtn = document.getElementById('encryptBtn')
 const decryptBtn = document.getElementById('decryptBtn')
 const inputText = document.getElementById('inputText')
@@ -27,6 +27,11 @@ async function makeKeys()
 function bufferToBase64(buffer)
 {
     return new Uint8Array(buffer).toBase64()
+}
+
+function base64ToBytes(text)
+{
+    return Uint8Array.fromBase64(text)
 }
 
 // ENCRYPT msg w/ publicKey -> returns encrypted ArrayBuffer
@@ -76,13 +81,13 @@ encryptBtn.addEventListener('click', async () =>
 // Event Handler for clicking Decrypt btn
 decryptBtn.addEventListener('click', async () => 
 {
-    if(encryptedBufferMsg === null)
+    if(encryptedText === null)
     {
         return
     }
     else
     {
-        const decryptedText = await decrypt(encryptedBufferMsg, keys.privateKey)  //decrypt msg w/ private key
+        const decryptedText = await decrypt(base64ToBytes(encryptedText), keys.privateKey)  //decrypt msg w/ private key
         outputText.textContent = decryptedText   
     }
 })
