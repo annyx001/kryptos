@@ -2,11 +2,12 @@ const encryptBtn = document.getElementById('encryptBtn')
 const decryptBtn = document.getElementById('decryptBtn')
 const inputText = document.getElementById('inputText')
 const outputText = document.getElementById('outputText')
+const qrImage = document.getElementById('qrImage')
 
 let encryptedMsg = ''
 let keys = null
 
-// Helper functions
+// Helper functions-------------------------------------------------------------------------------
 async function makeKeys()
 {
     keys = await crypto.subtle.generateKey(
@@ -46,6 +47,15 @@ async function decrypt(msg, privateKey)
     return new TextDecoder().decode(decryptedMsg)  
 }
 
+function showQRcode(encryptedTxt)
+{
+    const qr = qrcode(0, 'L')
+    qr.addData(encryptedTxt)
+    qr.make()
+    return qr.createDataURL(4)
+}
+// Helper functions-------------------------------------------------------------------------------------
+
 
 // Event Handler for clicking Encrypt btn
 encryptBtn.addEventListener('click', async () => 
@@ -58,7 +68,9 @@ encryptBtn.addEventListener('click', async () =>
     else 
         {  
             encryptedMsg = await encrypt(inputNote, keys.publicKey)
-            outputText.textContent = numbersToText(encryptedMsg)
+            const encryptedText = numbersToText(encryptedMsg)
+            outputText.textContent = encryptedText
+            qrImage.src = showQRcode(encryptedText)
         }
 })
 
