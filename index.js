@@ -1,10 +1,12 @@
+'use-strict'
 const encryptBtn = document.getElementById('encryptBtn')
 const decryptBtn = document.getElementById('decryptBtn')
 const inputText = document.getElementById('inputText')
 const outputText = document.getElementById('outputText')
 const qrImage = document.getElementById('qrImage')
 
-let encryptedMsg = ''
+let encryptedBufferMsg = null 
+let encryptedText = null
 let keys = null
 
 // Helper functions-------------------------------------------------------------------------------
@@ -22,24 +24,18 @@ async function makeKeys()
     )
 }
 
-function numbersToText(buffer)
+function bufferToBase64(buffer)
 {
-    const numbers = new Uint8Array(buffer)
-    let result = ''
-
-    for (let i = 0; i < numbers.length; i++)
-    {
-        result += String.fromCharCode(numbers[i])
-    }
-
-    return btoa(result)
+    return new Uint8Array(buffer).toBase64()
 }
 
-// ENCRYPT msg w/ publicKey
+// ENCRYPT msg w/ publicKey -> returns encrypted ArrayBuffer
 async function encrypt(msg, publicKey)
 {
     const encodedMsg = new TextEncoder().encode(msg)  //convert the msg to numbers
-    return await crypto.subtle.encrypt({name: 'RSA-OAEP'}, publicKey, encodedMsg)
+    const encryptedBuffer =  await crypto.subtle.encrypt({name: 'RSA-OAEP'}, publicKey, encodedMsg)
+
+    return encryptedBuffer
 }
 
 // DECRYPT msg w/ privateKey
@@ -70,8 +66,8 @@ encryptBtn.addEventListener('click', async () =>
         }
     else 
         {  
-            encryptedMsg = await encrypt(inputNote, keys.publicKey)
-            const encryptedText = numbersToText(encryptedMsg)
+            encryptedBufferMsg = await encrypt(inputNote, keys.publicKey)
+            encryptedText = bufferToBase64(encryptedBufferMsg)
             outputText.textContent = encryptedText
             qrImage.src = showQRcode(encryptedText)
         }
@@ -80,13 +76,13 @@ encryptBtn.addEventListener('click', async () =>
 // Event Handler for clicking Decrypt btn
 decryptBtn.addEventListener('click', async () => 
 {
-    if(encryptedMsg === '')
+    if(encryptedBufferMsg === null)
     {
         return
     }
     else
     {
-        const decryptedText = await decrypt(encryptedMsg, keys.privateKey)  //decrypt msg w/ private key
+        const decryptedText = await decrypt(encryptedBufferMsg, keys.privateKey)  //decrypt msg w/ private key
         outputText.textContent = decryptedText   
     }
 })
