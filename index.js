@@ -4,55 +4,59 @@ const inputText = document.getElementById('inputText')
 const outputText = document.getElementById('outputText')
 
 let encryptedMsg = ''
+let keys = null
 
-function encrypt(note, key)
+async function makeKeys()
 {
-    let result = ''
-
-    for(let i = 0; i < note.length; i++){
-        const number = note.charCodeAt(i)
-        const newLetter = String.fromCharCode(number + key)
-        result += newLetter
-    }
-
-    return result
+    keys = await crypto.subtle.generateKey(
+        {
+            name: 'RSA-OAEP',
+            modulusLength: 3072,
+            publicExponent: new Uint8Array([1, 0, 1]),  
+            hash: 'SHA-256'
+        },
+        false,
+        ['encrypt', 'decrypt']
+    )
 }
 
-encryptBtn.addEventListener('click', () => 
+async function encrypt(msg, publicKey)
 {
-    const inputNote = inputText.value
+    const encodedMsg = new TextEncoder().encode(msg)  //convert the msg to numbres
+    return await crypto.subtle.encrypt({name: 'RSA-OAEP'}, publicKey, encodedMsg)
+}
+
+encryptBtn.addEventListener('click', async () => 
+{
+    const inputNote = inputText.value   //Read from input textbox
     if (inputNote.trim() === '') 
         { 
             outputText.textContent = 'Please enter a note' 
         }
     else 
         {  
-            encryptedMsg = encrypt(inputNote, 3)
+            encryptedMsg = await encrypt(inputNote, keys.publicKey)
             outputText.textContent = encryptedMsg
         }
 })
 
-function decrypt(note, key)
+async function decrypt(msg, privateKey)
 {
-    let result = ''
-    for(let i = 0; i < note.length; i++)
-    {
-        const number = note.charCodeAt(i)
-        const newLetter = String.fromCharCode(number - key)
-        result += newLetter
-    }
-
-    return result
+    const decryptedMsg = await crypto.subtle.decrypt({name: 'RSA-OAEP'}, privateKey, msg)
+    return new TextDecoder().decode(decryptedMsg)  
 }
-decryptBtn.addEventListener('click', () => 
+
+decryptBtn.addEventListener('click', async () => 
 {
-    if(encryptedMsg.trim() === '' || encryptedMsg.trim() === 'Please enter a note')
+    if(encryptedMsg === '')
     {
         return
     }
     else
     {
-        const decryptedText = decrypt(encryptedMsg, 3)
-        outputText.textContent = decryptedText
+        const decryptedText = await decrypt(encryptedMsg, keys.privateKey)  //decrypt msg w/ private key
+        outputText.textContent = decryptedText   
     }
 })
+
+makeKeys()
