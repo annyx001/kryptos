@@ -9,6 +9,8 @@ let encryptedText = null
 let keys = null
 
 // Helper functions-------------------------------------------------------------------------------
+
+// Make public/private key pair
 async function makeKeys()
 {
     keys = await crypto.subtle.generateKey(
@@ -23,6 +25,7 @@ async function makeKeys()
     )
 }
 
+// Use saved keys if exists, otherwise make and save a new pair
 async function loadKeys()
 {
     keys = await idbKeyval.get('keys')
@@ -34,14 +37,30 @@ async function loadKeys()
     }
 }
 
+// Convert ArrayBuffer to Base64-encoded string
 function bufferToBase64(buffer)
 {
     return new Uint8Array(buffer).toBase64()
 }
 
-function base64ToBytes(text)
+// Convert Base64-encoded string into Uint8Array
+function base64ToBytes(encodedTxt)
 {
-    return Uint8Array.fromBase64(text)
+    return Uint8Array.fromBase64(encodedTxt)
+}
+
+// Turn the encoded public key back into a usable key for encrypting
+async function importPublicKey(encodedPublicKey)
+{
+    const bytes = base64ToBytes(encodedPublicKey)
+
+    return await crypto.subtle.importKey(
+        'spki',     // format of public key used (same as export)
+        bytes,
+        {name: 'RSA-OAEP', hash: 'SHA-256'},
+        true,              // setting extractable to true (fine for public key)
+        ['encrypt']        // public key is only used for encrypting
+    )
 }
 
 // ENCRYPT msg w/ publicKey -> returns encrypted ArrayBuffer
